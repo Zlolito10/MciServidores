@@ -22,6 +22,19 @@ Cada salida contiene `mci-release.json`, con `schemaVersion: 1`, destino `produc
 
 La configuración Firebase de despliegue debe seleccionar el artefacto correcto y comprobar este manifest, su entrada y sus hashes antes de publicar. `firebase.json` usa históricamente `dist`, pero el build predeterminado genera emuladores y `.firebaserc` identifica el proyecto real. Un build local correcto no acredita que sea publicable: el guard de empaquetado debe rechazar la combinación demo/proyecto real. La configuración y el guard de despliegue se mantienen fuera de este script.
 
+## Revisión local con Firebase real
+
+```sh
+npm run release:prepare
+node scripts/serve.mjs --firebase-review --port 5186
+```
+
+Abre [la vista local](http://127.0.0.1:5186/login) para revisar la pantalla de acceso del candidato. Las consultas `GET /api/hello` y `GET /api/me` se ejecutan de forma anónima contra el Hosting de `mcimachala-servidor`. El servidor solo acepta conexiones de loopback en este modo, verifica el artefacto y omite las cabeceras del navegador al consultar Firebase. La vista restringe las conexiones directas, las escrituras, las ventanas de OAuth y los service workers. El panel con sesión, las notificaciones y la entrega de App Check requieren sus propias pruebas.
+
+La prueba de Google usa Firebase Auth real por separado. Compila con `node scripts/build-google-real-fixture.mjs`, inicia `node scripts/serve.mjs --dist --host localhost --port 5187` y abre [la prueba de Google](http://localhost:5187/__browser-tests/google-real.html). Usa una cuenta que ya existe en Firebase. La sesión queda en memoria y el acceso actualiza los metadatos de Auth.
+
+El 9 de diciembre de 2026, la API de Firebase Rules validó las reglas candidatas sin errores y devolvió éxito en 11 casos con datos sintéticos. Los casos cubrieron acceso anónimo y autenticado a perfiles, directorio, eventos, imágenes y rutas de asistencia. Las versiones activas de Firestore y Storage diferían de las candidatas. Se probaron a través del endpoint de evaluación, sin publicar reglas. [API de evaluación de Firebase Rules](https://firebase.google.com/docs/reference/rules/rest/v1/projects/test).
+
 ## Revisión segura y límites
 
 El build de producción es un artefacto para revisión, no una vista de prueba aislada. Abrirlo en un navegador puede autenticar contra Firebase real, sincronizar perfiles/sesión y registrar notificaciones si existen permisos. No usarlo para CRUD de prueba. Firebase Hosting preview channels también utilizan los servicios reales del proyecto salvo configuración alternativa explícita. Las pruebas de comportamiento con datos ficticios pertenecen al build normal y a los emuladores.

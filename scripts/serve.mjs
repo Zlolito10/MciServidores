@@ -5,6 +5,7 @@ import https from 'node:https';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { inspectProductionArtifact, productionProject } from './lib/production-release.mjs';
 import { projectRoot, requireSupportedNode } from './verify.mjs';
 
 const contentTypes = new Map(Object.entries({
@@ -62,6 +63,41 @@ function normalizeApiOrigin(value) {
 }
 
 const hopByHop = ['connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization', 'te', 'trailer', 'transfer-encoding', 'upgrade'];
+const reviewOrigin = `https://${productionProject}.web.app`;
+const reviewApiPaths = new Set(['/api/hello', '/api/me']);
+const reviewCsp = [
+  "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:", "font-src 'self' data:", "connect-src 'self'",
+  "worker-src 'none'", "frame-src 'none'", "frame-ancestors 'none'", "form-action 'none'", "base-uri 'none'",
+  "sandbox allow-scripts allow-same-origin",
+].join('; ');
+
+async function reviewApi(request, response) {
+  if (!reviewApiPaths.has(request.url)) return sendJson(request, response, 404, { error: 'review_route_unavailable' });
+  try {
+    // These are anonymous probes. Never forward the browser's headers or follow redirects.
+    const upstream = await fetch(new URL(request.url, reviewOrigin), {
+      method: request.method,
+      headers: { Accept: 'application/json' },
+      redirect: 'error',
+      signal: AbortSignal.timeout(7000),
+    });
+    if (!upstream.ok || !upstream.headers.get('content-type')?.startsWith('application/json')) {
+      await upstream.body?.cancel();
+      return sendJson(request, response, 502, { error: 'unexpected_firebase_response' });
+    }
+    if (request.method === 'HEAD') return sendJson(request, response, 200, {});
+    const result = await upstream.json();
+    if (request.url === '/api/me' && result?.ok === false) return sendJson(request, response, 200, { ok: false });
+    if (request.url === '/api/hello' && typeof result?.message === 'string') {
+      return sendJson(request, response, 200, { ok: true, project: productionProject });
+    }
+    return sendJson(request, response, 502, { error: 'unexpected_firebase_response' });
+  } catch {
+    return sendJson(request, response, 502, { error: 'firebase_unavailable' });
+  }
+}
+
 function forwardedHeaders(headers) {
   const result = { ...headers };
   const connectionHeaders = String(headers.connection ?? '').split(',').map(value => value.trim().toLowerCase());
@@ -105,16 +141,30 @@ async function resolveFile(root, pathname) {
 }
 
 /** Local static server. API forwarding is disabled unless explicitly configured. */
-export async function createSiteServer({ root, apiOrigin } = {}) {
+export async function createSiteServer({ root, apiOrigin, firebaseReview = false } = {}) {
   requireSupportedNode();
+  if (firebaseReview && apiOrigin) throw new Error('Firebase review cannot use a custom API origin.');
   const directory = await realpath(root ?? path.join(projectRoot, 'recovered', 'hosting'));
   if (!(await stat(directory)).isDirectory()) throw new Error('The Hosting root must be a directory.');
   const origin = normalizeApiOrigin(apiOrigin);
   return http.createServer(async (request, response) => {
     try {
+      if (firebaseReview) {
+        const port = request.socket.localPort;
+        if (![`127.0.0.1:${port}`, `localhost:${port}`, `[::1]:${port}`].includes(request.headers.host)) {
+          return send(request, response, 403, 'Loopback host required\n');
+        }
+        if (!['GET', 'HEAD'].includes(request.method)) {
+          request.resume();
+          return send(request, response, 405, 'Method not allowed\n', undefined, { Allow: 'GET, HEAD' });
+        }
+        response.setHeader('Content-Security-Policy', reviewCsp);
+        response.setHeader('Referrer-Policy', 'no-referrer');
+      }
       const { pathname, status } = safePath(request.url ?? '/');
       if (status) return send(request, response, status, status === 400 ? 'Bad request\n' : 'Not found\n');
       if (pathname === '/api' || pathname.startsWith('/api/') || pathname.startsWith('/comments/')) {
+        if (firebaseReview) return reviewApi(request, response);
         if (origin) return proxyApi(request, response, origin);
         request.resume();
         return sendJson(request, response, 503, {
@@ -152,26 +202,41 @@ export async function createSiteServer({ root, apiOrigin } = {}) {
 async function main() {
   const { values } = parseArgs({ options: {
     source: { type: 'boolean' }, dist: { type: 'boolean' },
+    'firebase-review': { type: 'boolean' },
     host: { type: 'string', default: '127.0.0.1' }, port: { type: 'string', default: '5173' },
     'api-origin': { type: 'string' }, help: { type: 'boolean' },
   } });
   if (values.help) {
-    console.log('Usage: node scripts/serve.mjs [--source | --dist] [--host 127.0.0.1] [--port 5173] [--api-origin https://mcimachala-servidor.web.app]');
+    console.log('Usage: node scripts/serve.mjs [--source | --dist | --firebase-review] [--host 127.0.0.1] [--port 5173] [--api-origin URL]');
     return;
   }
-  if (values.source && values.dist) throw new Error('Choose either --source or --dist.');
+  const firebaseReview = values['firebase-review'];
+  if ([values.source, values.dist, firebaseReview].filter(Boolean).length > 1) {
+    throw new Error('Choose one of --source, --dist or --firebase-review.');
+  }
+  if (firebaseReview) {
+    if (values['api-origin'] || !['127.0.0.1', 'localhost', '::1'].includes(values.host)) {
+      throw new Error('Firebase review requires a loopback host and uses its fixed Firebase origin.');
+    }
+    const artifact = await inspectProductionArtifact(projectRoot);
+    if (artifact.status !== 'passed') throw new Error('Prepare a verified candidate with npm run release:prepare first.');
+  }
   const port = Number(values.port);
   if (!/^\d+$/.test(values.port) || !Number.isSafeInteger(port) || port < 0 || port > 65535) throw new Error('Invalid port.');
+  const directory = firebaseReview ? 'dist-production' : values.dist ? 'dist' : 'recovered/hosting';
   const server = await createSiteServer({
-    root: path.join(projectRoot, values.dist ? 'dist' : 'recovered/hosting'),
+    root: path.join(projectRoot, directory),
     apiOrigin: values['api-origin'],
+    firebaseReview,
   });
   await new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(port, values.host, resolve);
   });
-  console.log(`Serving ${values.dist ? 'dist/' : 'recovered/hosting/'} at http://${values.host}:${server.address().port}`);
-  console.log(values['api-origin'] ? 'API proxy explicitly enabled; requests can affect the configured backend.' : 'API proxy disabled. Local /api requests return 503.');
+  const host = values.host.includes(':') ? `[${values.host}]` : values.host;
+  console.log(`Serving ${directory}/ at http://${host}:${server.address().port}`);
+  if (firebaseReview) console.log('Firebase review: anonymous health probes only; Google sign-in, workers and writes are disabled in this view.');
+  else console.log(values['api-origin'] ? 'API proxy explicitly enabled; requests can affect the configured backend.' : 'API proxy disabled. Local /api requests return 503.');
   for (const signal of ['SIGINT', 'SIGTERM']) {
     process.once(signal, () => { server.close(); server.closeAllConnections(); });
   }

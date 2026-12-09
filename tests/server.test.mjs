@@ -16,3 +16,48 @@ test('local emulator proxy preserves prefix, method and body',async t=>{
  const upstream=http.createServer((req,res)=>{let body='';req.on('data',b=>body+=b);req.on('end',()=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify({path:req.url,method:req.method,body}));});});await new Promise(r=>upstream.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>upstream.close(r)));
  const origin=await fixture(t,{apiOrigin:'http://127.0.0.1:'+upstream.address().port+'/demo/us-central1/serverApi'});const r=await fetch(origin+'/api/check',{method:'POST',body:'fixture'});assert.deepEqual(await r.json(),{path:'/demo/us-central1/serverApi/api/check',method:'POST',body:'fixture'});
 });
+
+test('Firebase review serves the login shell and blocks writes and unlisted paths', async t => {
+  const origin = await fixture(t, { firebaseReview: true });
+  const localFetch = fetch;
+  const upstream = t.mock.method(globalThis, 'fetch', async () => { throw new Error('unexpected upstream'); });
+
+  const login = await localFetch(origin + '/login', { headers: { Accept: 'text/html' } });
+  assert.equal(login.status, 200);
+  const csp = login.headers.get('Content-Security-Policy');
+  assert.match(csp, /connect-src 'self'/);
+  assert.match(csp, /worker-src 'none'/);
+  assert.match(csp, /sandbox allow-scripts allow-same-origin$/);
+
+  for (const pathname of ['/api/hello?target=anything', '/api/%6d%65', '/api/events', '/comments/example']) {
+    assert.equal((await localFetch(origin + pathname)).status, 404);
+  }
+  assert.equal((await localFetch(origin + '/api/hello', { method: 'POST', body: 'blocked' })).status, 405);
+  assert.equal(upstream.mock.callCount(), 0);
+});
+
+test('Firebase review verifies real-service probes without forwarding identity', async t => {
+  const origin = await fixture(t, { firebaseReview: true });
+  const localFetch = fetch;
+  const upstream = t.mock.method(globalThis, 'fetch', async (url) => {
+    const body = url.pathname === '/api/me' ? { ok: false, ignored: 'synthetic' } : { message: 'hello' };
+    return Response.json(body, { headers: { 'Set-Cookie': 'ignored=synthetic', Location: 'https://example.invalid/' } });
+  });
+  const request = { headers: { Cookie: 'ignored=synthetic', Authorization: 'Bearer synthetic' } };
+  const expected = { '/api/hello': { ok: true, project: 'mcimachala-servidor' }, '/api/me': { ok: false } };
+
+  for (const [pathname, body] of Object.entries(expected)) {
+    const response = await localFetch(origin + pathname, request);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('Set-Cookie'), null);
+    assert.equal(response.headers.get('Location'), null);
+    assert.deepEqual(await response.json(), body);
+  }
+  assert.equal(upstream.mock.callCount(), 2);
+  for (const [index, call] of upstream.mock.calls.entries()) {
+    const [url, options] = call.arguments;
+    assert.equal(url.href, 'https://mcimachala-servidor.web.app' + Object.keys(expected)[index]);
+    assert.deepEqual(options.headers, { Accept: 'application/json' });
+    assert.equal(options.redirect, 'error');
+  }
+});

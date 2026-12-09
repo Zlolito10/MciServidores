@@ -35,6 +35,8 @@ La prueba de Google usa Firebase Auth real por separado. Compila con `node scrip
 
 El 9 de diciembre de 2026, la API de Firebase Rules validó las reglas candidatas sin errores y devolvió éxito en 11 casos con datos sintéticos. Los casos cubrieron acceso anónimo y autenticado a perfiles, directorio, eventos, imágenes y rutas de asistencia. Las versiones activas de Firestore y Storage diferían de las candidatas. Se probaron a través del endpoint de evaluación, sin publicar reglas. [API de evaluación de Firebase Rules](https://firebase.google.com/docs/reference/rules/rest/v1/projects/test).
 
+Los cinco índices compuestos del repositorio estaban en estado `READY` y la configuración de índice para `assignments.userId` coincidía con la activa. La versión publicada de Hosting tenía los tres rewrites previstos: API y comentarios a `serverApi` en `us-central1`, y navegación al HTML de la aplicación. En el mismo Hosting, `/firebase-messaging-logic.js` todavía devolvía HTML. El candidato local sirvió JavaScript en esa ruta. Firebase Cloud Messaging aceptó una solicitud `validate_only` sin entregar ningún aviso.
+
 ## Revisión segura y límites
 
 El build de producción es un artefacto para revisión, no una vista de prueba aislada. Abrirlo en un navegador puede autenticar contra Firebase real, sincronizar perfiles/sesión y registrar notificaciones si existen permisos. No usarlo para CRUD de prueba. Firebase Hosting preview channels también utilizan los servicios reales del proyecto salvo configuración alternativa explícita. Las pruebas de comportamiento con datos ficticios pertenecen al build normal y a los emuladores.

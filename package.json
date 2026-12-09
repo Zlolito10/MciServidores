@@ -30,12 +30,14 @@
     "release:check": "node scripts/check-production-release.mjs --report"
   },
   "devDependencies": {
-    "acorn": "8.15.0",
-    "esbuild": "0.25.11",
-    "prettier": "3.8.0",
+    "@babel/generator": "8.0.6",
     "@babel/parser": "8.0.7",
     "@babel/traverse": "8.0.7",
-    "@babel/generator": "8.0.6",
-    "@babel/types": "8.0.6"
+    "@babel/types": "8.0.6",
+    "@firebase/app": "0.14.6",
+    "@firebase/app-check": "0.11.0",
+    "acorn": "8.15.0",
+    "esbuild": "0.25.11",
+    "prettier": "3.8.0"
   }
 }

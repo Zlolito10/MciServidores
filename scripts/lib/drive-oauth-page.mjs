@@ -146,7 +146,7 @@ export async function bootDriveOAuthPage({ window: browser = globalThis, documen
             // Drop the code reference after the same-origin exchange; never log it.
             const status = await api('/api/status');
             applyStatus(status);
-            render('Google autorizado. Selecciona la carpeta existente RespaldoMCI.');
+            render('Google autorizado. Selecciona la carpeta existente Respaldo MCI.');
           } catch (error) { showError(error); }
           finally { busy = false; prepared = false; render(); }
         },
@@ -179,7 +179,7 @@ export async function bootDriveOAuthPage({ window: browser = globalThis, documen
     if (busy || !proof.authorized || proof.saved) return;
     busy = true;
     proof.error = null;
-    render('Abriendo el selector oficial. Elige únicamente RespaldoMCI.');
+    render('Abriendo el selector oficial. Elige únicamente Respaldo MCI.');
     let accessToken;
     try {
       await loadPicker();
@@ -192,7 +192,7 @@ export async function bootDriveOAuthPage({ window: browser = globalThis, documen
       const builder = new sdk.PickerBuilder().addView(view)
         .setOAuthToken(accessToken).setDeveloperKey(config.publicApiKey)
         .setAppId(config.projectNumber).setOrigin(browser.location.origin)
-        .setTitle('Selecciona la carpeta existente RespaldoMCI')
+        .setTitle('Selecciona la carpeta existente Respaldo MCI')
         .setCallback(async (data) => {
           const action = data[sdk.Response.ACTION];
           if (action !== sdk.Action.PICKED && action !== sdk.Action.CANCEL) return;
@@ -246,5 +246,5 @@ export async function bootDriveOAuthPage({ window: browser = globalThis, documen
 }
 
 export function renderDriveOAuthPage() {
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer-when-downgrade"><title>MCI · Autorización del respaldo</title><style>body{font:16px system-ui;color:#15314a;background:#f5f8fc}main{max-width:850px;margin:32px auto;padding:24px;background:white;border-radius:14px}h1{font-size:26px}p{line-height:1.6}button{padding:12px 16px;margin:6px;background:#245185;color:white;border:0;border-radius:8px;font:inherit;cursor:pointer}button:disabled{opacity:.45;cursor:default}pre{padding:20px;background:#eef3f9;white-space:pre-wrap}</style></head><body><main><h1>Autorizar el respaldo de MCI</h1><p>Usa la cuenta propietaria previamente verificada. Google solicitará acceso a los archivos creados o seleccionados para esta aplicación. La autorización permitirá respaldos sin volver a iniciar sesión cada vez.</p><p>Seleccionarás la carpeta existente <strong>RespaldoMCI</strong>. Esta preparación no mueve, renombra, comparte ni elimina la carpeta. La web publicada no cambia.</p><div><button id="drive-prepare" disabled>Preparar autorización</button><button id="drive-authorize" disabled>Continuar con Google</button><button id="drive-folder" disabled>Seleccionar RespaldoMCI</button><button id="drive-save" disabled>Guardar autorización local</button></div><p id="drive-message" role="status"></p><pre id="drive-result" aria-live="polite"></pre><p>Completa tú el consentimiento en la ventana de Google. Los códigos y tokens no aparecen en esta evidencia; la credencial renovable se guarda localmente solo al pulsar Guardar.</p></main><script>(${bootDriveOAuthPage.toString()})();</script></body></html>\n`;
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer-when-downgrade"><title>MCI · Autorización del respaldo</title><style>body{font:16px system-ui;color:#15314a;background:#f5f8fc}main{max-width:850px;margin:32px auto;padding:24px;background:white;border-radius:14px}h1{font-size:26px}p{line-height:1.6}button{padding:12px 16px;margin:6px;background:#245185;color:white;border:0;border-radius:8px;font:inherit;cursor:pointer}button:disabled{opacity:.45;cursor:default}pre{padding:20px;background:#eef3f9;white-space:pre-wrap}</style></head><body><main><h1>Autorizar el respaldo de MCI</h1><p>Usa la cuenta propietaria previamente verificada. Google solicitará acceso a los archivos creados o seleccionados para esta aplicación. La autorización permitirá respaldos sin volver a iniciar sesión cada vez.</p><p>Seleccionarás la carpeta existente <strong>Respaldo MCI</strong>. Esta preparación no mueve, renombra, comparte ni elimina la carpeta. La web publicada no cambia.</p><div><button id="drive-prepare" disabled>Preparar autorización</button><button id="drive-authorize" disabled>Continuar con Google</button><button id="drive-folder" disabled>Seleccionar Respaldo MCI</button><button id="drive-save" disabled>Guardar autorización local</button></div><p id="drive-message" role="status"></p><pre id="drive-result" aria-live="polite"></pre><p>Completa tú el consentimiento en la ventana de Google. Los códigos y tokens no aparecen en esta evidencia; la credencial renovable se guarda localmente solo al pulsar Guardar.</p></main><script>(${bootDriveOAuthPage.toString()})();</script></body></html>\n`;
 }

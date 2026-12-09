@@ -25,7 +25,7 @@
       options: {
         body: String(notification.body || data.body || ''),
         icon: '/mci-logo.png', badge: '/mci-logo.png',
-        tag: String(notification.tag || data.tag || payload?.fcmMessageId || payload?.messageId || ''),
+        tag: String(notification.tag || data.tag || payload?.fcmMessageId || payload?.messageId || payload?.fcm_message_id || ''),
         data: { ...data, url, FCM_MSG: payload },
       },
     };
@@ -38,15 +38,21 @@
     for (const [key, at] of seen) if (now - at > 600000) seen.delete(key);
     if (id && seen.has(id)) return;
     if (id) { seen.set(id, now); if (seen.size > 256) seen.delete(seen.keys().next().value); }
-    const windows = await scope.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    const visible = windows.filter(client => client.visibilityState === 'visible');
-    const notification = notificationFrom(payload);
-    const hasDisplayContent = Boolean(payload.notification?.title || payload.notification?.body || payload.data?.title || payload.data?.body);
-    if (visible.length || !hasDisplayContent) {
-      for (const client of windows) client.postMessage({ ...payload, isFirebaseMessaging: true, messageType: 'push-received' });
-      return;
+    try {
+      const windows = await scope.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const visible = windows.some(client => client.visibilityState === 'visible');
+      const hasDisplayContent = Boolean(payload.notification?.title || payload.notification?.body || payload.data?.title || payload.data?.body);
+      if (visible || !hasDisplayContent) {
+        for (const client of windows) client.postMessage({ ...payload, isFirebaseMessaging: true, messageType: 'push-received' });
+        return;
+      }
+      const notification = notificationFrom(payload);
+      await scope.registration.showNotification(notification.title, notification.options);
+    } catch (error) {
+      // A failed display is not a successful delivery. Allow a repeat of this ID.
+      if (id && seen.get(id) === now) seen.delete(id);
+      throw error;
     }
-    await scope.registration.showNotification(notification.title, notification.options);
   }
 
   async function clicked(event) {
@@ -54,17 +60,23 @@
     const target = sameOriginUrl(event.notification.data?.url);
     const payload = event.notification.data?.FCM_MSG || {};
     const windows = await scope.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    const existing = windows.find(client => { try { return new URL(client.url).origin === ownOrigin; } catch { return false; } });
+    const existing = windows.find(client => client.url === target) || windows.find(client => {
+      try { return new URL(client.url).origin === ownOrigin; } catch { return false; }
+    });
+    let destination;
     if (existing) {
-      let destination = existing;
       try {
-        if (existing.url !== target && existing.navigate) destination = await existing.navigate(target) || existing;
-        await destination.focus();
-        destination.postMessage({ ...payload, isFirebaseMessaging: true, messageType: 'notification-clicked' });
-      } catch { await scope.clients.openWindow(target); }
-    } else {
-      await scope.clients.openWindow(target);
+        destination = existing.url === target ? existing : await existing.navigate?.(target);
+        if (destination) {
+          await destination.focus();
+          destination.postMessage({ ...payload, isFirebaseMessaging: true, messageType: 'notification-clicked' });
+          return;
+        }
+      } catch {
+        // A window may close between matchAll(), navigate() and focus().
+      }
     }
+    await scope.clients.openWindow(target);
   }
 
   scope.addEventListener('push', event => {

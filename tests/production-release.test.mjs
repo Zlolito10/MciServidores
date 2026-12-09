@@ -40,7 +40,7 @@ test('complete synthetic evidence can satisfy the gate, while a missing capture 
  // All reports in this temporary fixture are synthetic; no external service is called.
  await f.json('recovery/drive-owner-validation.json',{result:'REAL_OWNER_DRIVE_ARCHIVE_PASSED',downloadedSha256Matches:true,onlyCreatedProbeRemoved:true});
  await f.json('recovery/production-runtime-validation.json',{project,proposedMode:'oauth',candidateConfigurationValidated:true,secretReferencesVerified:true,runtimeIdentityAccessVerified:true});
- await f.json('recovery/storage-rules-iam-validation.json',{project,crossServiceRoleBindingVerified:true});
+ await f.json('recovery/storage-rules-iam-validation.json',{project,principal:'serviceAccount:service-584384917166@gcp-sa-firebasestorage.iam.gserviceaccount.com',requiredRole:'roles/firebaserules.firestoreServiceAgent',directUnconditionalRoleBindingFound:true,crossServiceRoleBindingVerified:true});
  await f.json('recovery/fcm-device-validation.json',{backgroundNativeDisplayVerified:true,nativeClickVerified:true});
  const real={google:{realSignInSucceeded:true,realSignOutSucceeded:true},camera:{physicalDevice:true,captureCallbacks:1,finalTrackState:'ended'}};
  await f.json('recovery/real-integrations-validation.json',real);

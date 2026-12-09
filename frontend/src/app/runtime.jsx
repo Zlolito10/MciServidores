@@ -1,5 +1,6 @@
 // Reconstructed from the published MCI application. Original JSX/TSX and original symbol names were not available.
 import { recoveryEnvironment } from "../config/environment.js";
+import { addAppCheckHeader } from "../firebase/app-check-request.js";
 import { loadModule as S } from "../services/module-loader.js";
 import { r as React, L as Link } from "../vendor/vendor-react-BwINE3B3.js";
 import {
@@ -14,6 +15,7 @@ import {
   firestoreDb,
   firebaseAuth,
   cloudFunctions,
+  getWebAppCheckToken,
 } from "../firebase/client.js";
 import { yt } from "../firebase/functions-sdk.js";
 import { Modal } from "../components/Modal.jsx";
@@ -404,11 +406,19 @@ const bffFetch = async (t, s) => {
     E = p && b > 0 ? setTimeout(() => p.abort(), b) : null;
   let v;
   try {
+    const attested = await addAppCheckHeader(r, {
+      url: h,
+      method: l,
+      origin: window.location.origin,
+      getToken: getWebAppCheckToken,
+      signal: u,
+    });
     v = await fetch(h, {
       ...s,
       headers: r,
       credentials: "include",
       signal: u,
+      ...(attested ? { redirect: "error" } : {}),
       body: s?.json !== void 0 ? JSON.stringify(s.json) : s?.body,
     });
   } finally {

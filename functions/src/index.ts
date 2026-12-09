@@ -54,6 +54,7 @@ const { readHistoricalAssignments } = require("./historical-assignments");
 const { archiveFunctionRuntimeOptions } = require("./backend-release");
 const { userDirectoryEntry, sanitizeUserDirectory, syncUserDirectory, registerDeviceToken } = require("./user-directory");
 const { createRequestCostGuard, notificationQuotaGuard, allowedRequestOrigin } = require("./request-cost-guard");
+const { appCheckMiddleware, appCheckMode } = require("./app-check");
 const { userServiceHistory } = require("./service-history");
 const runtimeMessaging = () => createRuntimeMessaging(admin);
 const stream = require("stream");
@@ -107,6 +108,16 @@ app.use((_req, res, next) => {
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: false }));
 app.use(createRequestCostGuard());
+app.use(appCheckMiddleware({
+  mode: appCheckMode(process.env.MCI_APP_CHECK_MODE, isLocalDemoRuntime()),
+  webAppId: process.env.MCI_APP_CHECK_WEB_APP_ID,
+  verifyToken: (token) => require("firebase-admin/app-check").getAppCheck().verifyToken(token),
+  record: (outcome) => {
+    // Sample all outcome classes equally to measure coverage without logging tokens,
+    // personal data, URLs, or every request.
+    if (Math.random() < 0.05) console.info(JSON.stringify({ event: "mci_app_check", outcome }));
+  },
+}));
 const isFirestorePermissionDenied = (err) => {
   var _a, _b;
   const code = String(

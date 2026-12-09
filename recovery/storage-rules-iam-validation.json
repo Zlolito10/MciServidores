@@ -1,11 +1,14 @@
 {
-  "checkedAt": "2026-10-30T00:48:26.257Z",
+  "schemaVersion": 2,
+  "checkedAt": "2026-12-09T17:12:04.763Z",
   "project": "mcimachala-servidor",
-  "method": "Read-only projects.getIamPolicy",
+  "projectNumber": "584384917166",
+  "method": "Read-only Cloud Resource Manager projects.getIamPolicy",
   "httpStatus": 200,
+  "principal": "serviceAccount:service-584384917166@gcp-sa-firebasestorage.iam.gserviceaccount.com",
   "requiredRole": "roles/firebaserules.firestoreServiceAgent",
-  "directUnconditionalRoleBindingFound": false,
-  "crossServiceRoleBindingVerified": false,
+  "directUnconditionalRoleBindingFound": true,
+  "crossServiceRoleBindingVerified": true,
   "effectivePermissionsVerified": false,
   "iamChangesPerformed": 0,
   "productionDeployments": 0

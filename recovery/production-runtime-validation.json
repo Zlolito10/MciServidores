@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-12-09T17:18:57.895Z",
+  "project": "mcimachala-servidor",
+  "proposedMode": "oauth",
+  "status": "blocked",
+  "candidateConfigurationValidated": true,
+  "candidateChecks": [
+    {
+      "id": "runtime-project",
+      "status": "passed",
+      "code": "EXPECTED_PROJECT_REQUIRED"
+    },
+    {
+      "id": "production-isolation",
+      "status": "passed",
+      "code": "EMULATOR_CONFIGURATION_PRESENT"
+    },
+    {
+      "id": "password-login-config",
+      "status": "passed",
+      "code": "PASSWORD_LOGIN_PUBLIC_KEY_REQUIRED"
+    },
+    {
+      "id": "drive-auth-mode",
+      "status": "passed",
+      "code": "INVALID_DRIVE_AUTH_MODE"
+    },
+    {
+      "id": "archive-folder-config",
+      "status": "passed",
+      "code": "EXPLICIT_ARCHIVE_DESTINATION_REQUIRED"
+    },
+    {
+      "id": "drive-oauth-client",
+      "status": "passed",
+      "code": "DRIVE_OAUTH_CLIENT_REQUIRED"
+    },
+    {
+      "id": "drive-oauth-owner",
+      "status": "passed",
+      "code": "DRIVE_EXPECTED_OWNER_REQUIRED"
+    },
+    {
+      "id": "drive-secret-bindings",
+      "status": "passed",
+      "code": "DRIVE_SECRET_BINDINGS_REQUIRED"
+    }
+  ],
+  "liveFunctionMetadataHttpStatus": 200,
+  "liveFunctionUsesDefaultIdentity": true,
+  "liveFunctionSecretBindings": 0,
+  "runtimeIdentityMatchesCandidate": true,
+  "secretManagerEnabled": true,
+  "secretReferencesVerified": false,
+  "runtimeIdentityAccessVerified": false,
+  "realOwnerArchiveVerified": false,
+  "secrets": [
+    {
+      "name": "MCI_DRIVE_OAUTH_CLIENT_SECRET",
+      "versionHttpStatus": 404,
+      "enabled": false,
+      "iamHttpStatus": null,
+      "runtimeAccess": "UNVERIFIED"
+    },
+    {
+      "name": "MCI_DRIVE_OAUTH_REFRESH_TOKEN",
+      "versionHttpStatus": 404,
+      "enabled": false,
+      "iamHttpStatus": null,
+      "runtimeAccess": "UNVERIFIED"
+    }
+  ],
+  "credentialPayloadsRead": false,
+  "cloudWritesPerformed": false,
+  "productionDeploymentPerformed": false
+}

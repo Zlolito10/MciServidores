@@ -29,6 +29,10 @@ try{await access(path.join(root,'frontend/public'));await copyPublicAssets(path.
 const entryPoint='frontend/src/main.jsx';
 const result=await build({absWorkingDir:root,entryPoints:[entryPoint],outdir:path.join(staging,'app'),entryNames:'entry-[hash]',chunkNames:'[name]-[hash]',bundle:true,splitting:true,format:'esm',target:'es2022',minifySyntax:production,minifyWhitespace:production,sourcemap:sourceMaps,metafile:true,legalComments:'linked',external:['node-fetch','util'],jsx:'automatic',jsxImportSource:'#mci',define:{__MCI_RECOVERY_ENV__:JSON.stringify(environment)},plugins:[{name:'mci-recovery-environment',setup(builder){
  builder.onResolve({filter:/^#mci\/jsx-runtime$/},()=>({path:path.join(root,'frontend/src/vendor/jsx-runtime.js')}));
+ builder.onResolve({filter:/^#mci\/app-check$/},()=>({
+  path:path.join(root,'frontend/src/firebase',environment.appCheckSiteKey?'app-check-enabled.js':'app-check-disabled.js')
+ }));
+ builder.onResolve({filter:/^@firebase\/app$/},()=>({path:path.join(root,'frontend/src/firebase/app-check-registry.js')}));
  if(!production)builder.onLoad({filter:/\.(?:js|jsx)$/},async args=>{
  if(!args.path.startsWith(path.join(root,'frontend/src')))return;
  const original=await readFile(args.path,'utf8');

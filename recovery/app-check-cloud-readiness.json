@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-12-09T17:12:39.256Z",
+  "project": "mcimachala-servidor",
+  "app": "1:584384917166:web:bae42d13f0da36961dc73f",
+  "provider": "reCAPTCHA Enterprise",
+  "providerHttpStatus": 200,
+  "providerRegistrationVerified": false,
+  "services": [
+    {
+      "service": "firestore.googleapis.com",
+      "status": 200,
+      "mode": "UNENFORCED"
+    },
+    {
+      "service": "firebasestorage.googleapis.com",
+      "status": 200,
+      "mode": "UNENFORCED"
+    },
+    {
+      "service": "identitytoolkit.googleapis.com",
+      "status": 200,
+      "mode": "UNENFORCED"
+    }
+  ],
+  "productionChanges": 0,
+  "appCheckApi": {
+    "status": 200,
+    "enabled": true
+  },
+  "recaptchaEnterpriseApi": {
+    "status": 200,
+    "enabled": false
+  },
+  "webApiKeyRestriction": {
+    "status": 200,
+    "uniquelyIdentifiedByPickerAndAuth": true,
+    "appCheckApiAllowed": true
+  }
+}

@@ -21,7 +21,7 @@ test('background data-only FCM message displays title, body and safe route',asyn
 test('notification payload is shown once and message IDs deduplicate',async()=>{const x=setup();const payload={notification:{title:'Título',body:'Cuerpo'},messageId:'same'};await x.self.MciMessaging.receive(payload);await x.self.MciMessaging.receive(payload);assert.equal(x.shown.length,1);assert.equal(x.shown[0].title,'Título');});
 test('visible clients receive the original Firebase onMessage envelope',async()=>{const messages=[];const x=setup({windows:[{visibilityState:'visible',postMessage:m=>messages.push(m)}]});await x.self.MciMessaging.receive({data:{title:'Foreground'}});assert.equal(x.shown.length,0);assert.equal(messages[0].isFirebaseMessaging,true);assert.equal(messages[0].messageType,'push-received');});
 test('untrusted links stay within the application origin',()=>{const x=setup();for(const u of ['https://evil.test/','javascript:alert(1)','//evil.test/','https://user:password@mci.test/dashboard'])assert.equal(x.self.MciMessaging.sameOriginUrl(u),'https://mci.test/dashboard');});
-test('notification clicks focus and navigate an existing application window',async()=>{let closed=false,navigated,focused=false;const x=setup({windows:[{url:'https://mci.test/dashboard',navigate:async u=>{navigated=u;},focus:async()=>focused=true,postMessage:()=>{}}]});await x.self.MciMessaging.clicked({notification:{close:()=>closed=true,data:{url:'/dashboard/events/one'}}});assert.ok(closed&&focused);assert.equal(navigated,'https://mci.test/dashboard/events/one');assert.equal(x.opened.length,0);});
+test('notification clicks focus and navigate an existing application window',async()=>{let closed=false,navigated,focused=false;const client={url:'https://mci.test/dashboard',navigate:async u=>{navigated=u;return client;},focus:async()=>focused=true,postMessage:()=>{}};const x=setup({windows:[client]});await x.self.MciMessaging.clicked({notification:{close:()=>closed=true,data:{url:'/dashboard/events/one'}}});assert.ok(closed&&focused);assert.equal(navigated,'https://mci.test/dashboard/events/one');assert.equal(x.opened.length,0);});
 test('a click opens a new safe window when no app window exists',async()=>{const x=setup();await x.self.MciMessaging.clicked({notification:{close:()=>{},data:{url:'https://evil.test'}}});assert.deepEqual(x.opened,['https://mci.test/dashboard']);});
 test('malformed push data does not crash the worker',async()=>{const x=setup();await x.fire('push',{data:{json:()=>{throw Error('bad');}}});assert.equal(x.shown.length,0);});
 test('install precaches anonymous static assets without cookies or redirects',async()=>{const x=setup({fetchImpl:request=>new Response('public asset',{headers:{'Content-Type':request.url.endsWith('.html')?'text/html':'text/javascript'}})});await x.fire('install');assert.deepEqual(x.cached,['/index.html','/app/entry.js']);for(const r of x.requests){assert.equal(r.credentials,'omit');assert.equal(r.redirect,'error');assert.equal(r.cache,'reload');}});
@@ -58,6 +58,21 @@ test('silent DATA_CHANGED refreshes clients without generating empty notificatio
 test('wire-format FCM message ids deduplicate background displays',async()=>{const x=setup();const payload={fcm_message_id:'wire-id',data:{title:'Hello'}};await x.self.MciMessaging.receive(payload);await x.self.MciMessaging.receive(payload);assert.equal(x.shown.length,1);});
 
 test('failed client navigation falls back to a safe opened window',async()=>{const x=setup({windows:[{url:'https://mci.test/dashboard',navigate:async()=>{throw Error('Closed client');},focus:async()=>{},postMessage:()=>{}}]});await x.self.MciMessaging.clicked({notification:{close:()=>{},data:{url:'/dashboard/events/test'}}});assert.deepEqual(x.opened,['https://mci.test/dashboard/events/test']);});
+
+test('a null navigation result opens the intended route rather than focusing the wrong page',async()=>{
+ const x=setup({windows:[{url:'https://mci.test/dashboard',navigate:async()=>null,focus:async()=>assert.fail('wrong route focused'),postMessage:()=>{}}]});
+ await x.self.MciMessaging.clicked({notification:{close:()=>{},data:{url:'/dashboard/events/test'}}});
+ assert.deepEqual(x.opened,['https://mci.test/dashboard/events/test']);
+});
+
+test('click prefers an existing window already at the destination',async()=>{
+ let focused=false;
+ const x=setup({windows:[{url:'https://mci.test/dashboard',navigate:async()=>assert.fail('unnecessary navigation')},
+  {url:'https://mci.test/dashboard/events/test',focus:async()=>{focused=true;},postMessage:()=>{}}]});
+ await x.self.MciMessaging.clicked({notification:{close:()=>{},data:{url:'/dashboard/events/test'}}});
+ assert.equal(focused,true);
+ assert.deepEqual(x.opened,[]);
+});
 
 test('notification click messaging targets the new client returned by navigation',async()=>{let focused=false,posted;const destination={focus:async()=>{focused=true;},postMessage:message=>{posted=message;}};const x=setup({windows:[{url:'https://mci.test/dashboard',navigate:async()=>destination,focus:async()=>{throw Error('Old client used');},postMessage:()=>{throw Error('Old client used');}}]});await x.self.MciMessaging.clicked({notification:{close:()=>{},data:{url:'/dashboard/events/test',FCM_MSG:{data:{eventId:'test'}}}}});assert.equal(focused,true);assert.equal(posted.messageType,'notification-clicked');assert.equal(posted.data.eventId,'test');});
 

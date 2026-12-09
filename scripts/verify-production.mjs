@@ -5,9 +5,9 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {sourceDigest,backendBuildDigest,inspectProductionArtifact} from './lib/production-release.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-async function run(label,command,args){
+async function run(label,command,args,{env=process.env}={}){
  return new Promise(resolve=>{
-  const child=spawn(command,args,{cwd:root,windowsHide:true,stdio:['ignore','pipe','pipe']});let output='',settled=false;
+  const child=spawn(command,args,{cwd:root,env,windowsHide:true,stdio:['ignore','pipe','pipe']});let output='',settled=false;
   child.stdout.on('data',data=>{output+=data;});child.stderr.on('data',data=>{output+=data;});
   child.once('error',()=>{settled=true;resolve({label,exitCode:1,error:'LOCAL_TEST_PROCESS_UNAVAILABLE'});});
   child.once('close',async code=>{
@@ -28,9 +28,12 @@ try{
  const artifact=await inspectProductionArtifact(root);
  if(artifact.status!=='passed')commands.push({label:'artifact-inspection',exitCode:2,error:'INVALID_PRODUCTION_ARTIFACT'});
  const tests=(await readdir(path.join(root,'tests'))).filter(name=>name.endsWith('.test.mjs')).sort().map(name=>'tests/'+name);
+ const testEnvironment={...process.env};
+ delete testEnvironment.MCI_BUILD_APP_CHECK;
+ delete testEnvironment.MCI_APP_CHECK_SITE_KEY;
  if(commands.every(command=>command.exitCode===0)&&artifact.status==='passed')commands.push(await run('backend-build',process.execPath,['functions/node_modules/typescript/bin/tsc','-p','functions/tsconfig.json']));
  if(commands.every(command=>command.exitCode===0))compiledAfterBuild=await backendBuildDigest(root);
- if(commands.every(command=>command.exitCode===0))commands.push(await run('node',process.execPath,['--test','--test-reporter=tap',...tests]));
+ if(commands.every(command=>command.exitCode===0))commands.push(await run('node',process.execPath,['--test','--test-reporter=tap',...tests],{env:testEnvironment}));
  const pythonCode="import pathlib,tempfile,unittest,sys; p=pathlib.Path('recovery/private/python-release-tmp'); p.mkdir(parents=True,exist_ok=True); tempfile.tempdir=str(p.resolve()); s=unittest.defaultTestLoader.discover('tests',pattern='test_*.py'); r=unittest.TextTestRunner(verbosity=2).run(s); sys.exit(0 if r.wasSuccessful() else 1)";
  if(commands.every(command=>command.exitCode===0))commands.push(await run('python','python',['-c',pythonCode]));
  if(commands.every(command=>command.exitCode===0))commands.push(await run('emulator',process.execPath,['--test','--test-reporter=tap','--test-concurrency=1','tests/emulator.integration.mjs','tests/release-rules.integration.mjs']));

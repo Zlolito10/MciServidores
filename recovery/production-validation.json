@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "checkedAt": "2026-10-30T17:33:46.681Z",
+  "checkedAt": "2026-12-09T17:19:06.472Z",
   "status": "passed",
-  "sourceDigest": "ab6bbbca94c046603e858e31fab7bb39c2208c95b053df98c56fec4fd2719e53",
-  "backendBuildDigest": "ddf74628ff3386492af0323e54c721487a6f6b1c77742ee47eba89057d7d3d0a",
+  "sourceDigest": "8b4468789f5b8dd3191e98bc5df517375218c32fc3d1483aaef8f069fbd63ee9",
+  "backendBuildDigest": "6c03093e07322cfce1185f3a003fae1c3e630e777dd943429bb484d7ad3e99f0",
   "backendChangedDuringValidation": false,
   "sourceChangedDuringValidation": false,
-  "manifestSha256": "e3b945bdefa6c8436855fa3adadb4b21b7e9df7aaf9f881ff5f8e73d40f6dc8c",
+  "manifestSha256": "1a0629b70622d729c80222d8d3d83672b8b48b94ca581ca2337826513c10fc21",
   "commands": [
     {
       "label": "frontend-build",
@@ -19,8 +19,8 @@
     {
       "label": "node",
       "exitCode": 0,
-      "tests": 266,
-      "passed": 266,
+      "tests": 278,
+      "passed": 278,
       "failed": 0,
       "skipped": 0
     },

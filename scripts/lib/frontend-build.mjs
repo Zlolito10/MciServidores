@@ -3,7 +3,7 @@ import { cp, lstat, readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 export function parseFrontendBuildArgs(args) {
-  const options = { production: false, pwaTest: false, bff: false, outDir: 'dist' };
+  const options = { production: false, pwaTest: false, bff: false, appCheck: false, outDir: 'dist' };
   const seen = new Set();
   for (let index = 0; index < args.length; index++) {
     const name = args[index];
@@ -12,18 +12,32 @@ export function parseFrontendBuildArgs(args) {
     if (name === '--production-services') options.production = true;
     else if (name === '--pwa-test') options.pwaTest = true;
     else if (name === '--bff') options.bff = true;
+    else if (name === '--app-check') options.appCheck = true;
     else if (name === '--out-dir') options.outDir = args[++index];
     else throw new Error('Unknown frontend build option: ' + name);
   }
   if (!/^dist(?:-[a-z0-9-]+)?$/.test(options.outDir || '')) throw new Error('--out-dir must be dist or dist-NAME inside the project');
+  if (options.appCheck && !options.production) throw new Error('--app-check requires --production-services');
   return options;
 }
 
-export function frontendEnvironment({ production, pwaTest, bff }) {
+export function frontendEnvironment({ production, pwaTest, bff, appCheck }, env = process.env) {
+  let appCheckSiteKey;
+  if (production && env.MCI_BUILD_APP_CHECK && !['0', '1'].includes(env.MCI_BUILD_APP_CHECK)) {
+    throw new Error('MCI_BUILD_APP_CHECK must be 0 or 1');
+  }
+  if (appCheck || (production && env.MCI_BUILD_APP_CHECK === '1')) {
+    if (!production) throw new Error('App Check requires production services');
+    appCheckSiteKey = env.MCI_APP_CHECK_SITE_KEY?.trim();
+    if (!appCheckSiteKey || !/^6[A-Za-z0-9_-]{30,149}$/.test(appCheckSiteKey)) {
+      throw new Error('MCI_APP_CHECK_SITE_KEY must be the registered public reCAPTCHA Enterprise site key');
+    }
+  }
   const flags = { ...(production ? {} : { VITE_USE_EMULATORS: '1' }), ...(bff ? { VITE_ENABLE_BFF: '1', VITE_BFF_MODE: '1' } : {}) };
   return {
     emulators: !production,
     enableServiceWorker: Boolean(production || pwaTest),
+    ...(appCheckSiteKey ? { appCheckSiteKey } : {}),
     flags,
     firebase: production ? {
       apiKey: 'AIzaSyCJFCaTuhu_Tz1kPVIsZBeWcLdxdTlED-Y', authDomain: 'mcimachala-servidor.firebaseapp.com', projectId: 'mcimachala-servidor',
@@ -89,6 +103,8 @@ export async function frontendReleaseManifest(destination, { environment, bff, e
     emulators: environment.emulators,
     bff,
     serviceWorkerEnabled: environment.enableServiceWorker,
+    appCheckEnabled: !!environment.appCheckSiteKey,
+    appCheckProvider: environment.appCheckSiteKey ? 'recaptcha-enterprise' : null,
     entry,
     originalJsxRecovered: false,
     sourceKind: 'reconstructed-published-javascript',

@@ -1220,24 +1220,12 @@ const Dashboard = () => {
                     const x = a;
                     if (!x || typeof x.getIdToken != "function")
                       throw new Error("MISSING_FIREBASE_USER");
-                    const c = await x.getIdToken(),
-                      u = await fetch("/comments/react", {
-                        method: "POST",
-                        headers: {
-                          "Content-Type": "application/json",
-                          Authorization: `Bearer ${c}`,
-                        },
-                        body: JSON.stringify({
-                          commentId: t,
-                          reaction: r,
-                          action: "toggle",
-                        }),
-                      });
-                    if (!u.ok) {
-                      const d = await u.text().catch(() => "");
-                      throw new Error(d || `HTTP ${u.status}`);
-                    }
-                    return await u.json().catch(() => null);
+                    const token = await x.getIdToken();
+                    return bffFetch("/comments/react", {
+                      method: "POST",
+                      headers: { Authorization: `Bearer ${token}` },
+                      json: { commentId: t, reaction: r, action: "toggle" },
+                    });
                   })()
               )?.action === "added"
                 ? "added"

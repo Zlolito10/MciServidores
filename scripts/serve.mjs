@@ -145,8 +145,9 @@ async function resolveFile(root, pathname) {
 }
 
 /** Local static server. API forwarding is disabled unless explicitly configured. */
-export async function createSiteServer({ root, apiOrigin, firebaseReview = false } = {}) {
+export async function createSiteServer({ root, apiOrigin, firebaseReview = false, pwaReview = false } = {}) {
   requireSupportedNode();
+  if (pwaReview && !firebaseReview) throw new Error('PWA review requires read-only Firebase review');
   if (firebaseReview && apiOrigin) throw new Error('Firebase review cannot use a custom API origin.');
   const directory = await realpath(root ?? path.join(projectRoot, 'recovered', 'hosting'));
   if (!(await stat(directory)).isDirectory()) throw new Error('The Hosting root must be a directory.');
@@ -162,7 +163,7 @@ export async function createSiteServer({ root, apiOrigin, firebaseReview = false
           request.resume();
           return send(request, response, 405, 'Method not allowed\n', undefined, { Allow: 'GET, HEAD' });
         }
-        response.setHeader('Content-Security-Policy', reviewCsp);
+        response.setHeader('Content-Security-Policy', pwaReview ? reviewCsp.replace("worker-src 'none'", "worker-src 'self'") : reviewCsp);
         response.setHeader('Referrer-Policy', 'no-referrer');
       }
       const { pathname, status } = safePath(request.url ?? '/');
@@ -189,9 +190,11 @@ export async function createSiteServer({ root, apiOrigin, firebaseReview = false
         else response.destroy();
       });
       stream.once('open', () => {
+        const cache = pwaReview && path.extname(file.resolved) !== '.html'
+          ? 'no-cache, must-revalidate' : 'no-store';
         response.writeHead(200, {
           'Content-Type': contentTypes.get(path.extname(file.resolved).toLowerCase()) ?? 'application/octet-stream',
-          'Content-Length': file.size, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
+          'Content-Length': file.size, 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff',
         });
         if (request.method === 'HEAD') { stream.destroy(); response.end(); }
         else stream.pipe(response);

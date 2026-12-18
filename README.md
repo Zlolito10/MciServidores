@@ -1,5 +1,7 @@
 # MCI Servidores
 
+**Para modificar el proyecto**, abre [Empieza aquí](EMPIEZA-AQUI.md), el [mapa de las 16 pantallas](docs/MAPA-PANTALLAS.md) o el [mapa de las 30 funciones](docs/MAPA-BACKEND.md).
+
 Recuperación de `mcimachala-servidor`, publicado en <https://mcimachala-servidor.web.app/login>. La recuperación lee Firebase y Google Cloud; no despliega ni modifica la aplicación de producción.
 
 El repositorio contiene 47 archivos de Hosting verificados por SHA-256, 28 copias legibles del JavaScript de la aplicación, un frontend editable que se vuelve a compilar y el paquete de fuentes realmente desplegado del backend con sus 30 exportaciones. Se recuperaron las reglas activas de Firestore y Storage, cinco índices compuestos, una configuración de índices de campo y los rewrites/cabeceras vigentes de Hosting.

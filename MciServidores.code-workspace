@@ -1,0 +1,45 @@
+{
+  "folders": [{ "name": "MCI Servidores", "path": "." }],
+  "settings": {
+    "files.exclude": {
+      "**/node_modules": true,
+      "functions/lib": true,
+      "dist": true,
+      "dist-*": true,
+      ".dist-staging-*": true,
+      "**/__pycache__": true
+    },
+    "search.exclude": {
+      "recovered": true,
+      "recovery": true,
+      "frontend/src/vendor": true,
+      "**/package-lock.json": true
+    }
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "MCI 1 · Instalar dependencias",
+        "type": "shell",
+        "command": "npm run preparar",
+        "problemMatcher": []
+      },
+      {
+        "label": "MCI 2 · Editar y ver el sitio",
+        "type": "shell",
+        "command": "npm run editar",
+        "isBackground": true,
+        "presentation": { "panel": "dedicated", "reveal": "always" },
+        "problemMatcher": []
+      },
+      {
+        "label": "MCI 3 · Compilar y probar todo el código",
+        "type": "shell",
+        "command": "npm run probar",
+        "group": "test",
+        "problemMatcher": []
+      }
+    ]
+  }
+}

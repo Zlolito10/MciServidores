@@ -15,9 +15,10 @@ traverse(parse(source, { sourceType: 'module', plugins: ['jsx'] }), {
 });
 assert.ok(handler, 'Google handler must remain in the rebuilt login page');
 
-function loginFixture({ bff = false, strict = false, failure, cookie = true } = {}) {
+function loginFixture({ bff = false, strict = false, failure, cookie = true, busy = false } = {}) {
   const events = [], auth = {}, provider = { setCustomParameters(value) { events.push(['provider', value.prompt]); } };
   const context = {
+    busy,
     setGoogleSubmitting: (value) => events.push(['loading', value]),
     setError: (value) => events.push(['error', value]),
     setInfoMessage() {},
@@ -49,6 +50,12 @@ test('Google login keeps account selection and passes the configured Auth instan
   await login();
   assert.deepEqual(events.filter(([name]) => ['provider', 'popup', 'navigate'].includes(name)), [['provider', 'select_account'], ['popup'], ['navigate', '/dashboard']]);
   assert.deepEqual(events.at(-1), ['loading', false]);
+});
+
+test('Google sign-in does not open another popup during an active submission', async () => {
+  const { login, events } = loginFixture({ busy: true });
+  await login();
+  assert.deepEqual(events, []);
 });
 
 test('BFF Google success verifies the cookie and refreshes the profile before navigation', async () => {

@@ -73,10 +73,14 @@ const reviewCsp = [
 ].join('; ');
 
 async function reviewApi(request, response) {
-  if (!reviewApiPaths.has(request.url)) return sendJson(request, response, 404, { error: 'review_route_unavailable' });
+  // AuthProvider appends a decimal or base-36 timestamp. Strip only these
+  // cache busters and keep all browser query parameters off the upstream URL.
+  const route = /^\/api\/me\?(?:t=\d{13}|__t=[0-9a-z]{8,9})$/.test(request.url)
+    ? '/api/me' : request.url;
+  if (!reviewApiPaths.has(route)) return sendJson(request, response, 404, { error: 'review_route_unavailable' });
   try {
     // These are anonymous probes. Never forward the browser's headers or follow redirects.
-    const upstream = await fetch(new URL(request.url, reviewOrigin), {
+    const upstream = await fetch(new URL(route, reviewOrigin), {
       method: request.method,
       headers: { Accept: 'application/json' },
       redirect: 'error',
@@ -88,8 +92,8 @@ async function reviewApi(request, response) {
     }
     if (request.method === 'HEAD') return sendJson(request, response, 200, {});
     const result = await upstream.json();
-    if (request.url === '/api/me' && result?.ok === false) return sendJson(request, response, 200, { ok: false });
-    if (request.url === '/api/hello' && typeof result?.message === 'string') {
+    if (route === '/api/me' && result?.ok === false) return sendJson(request, response, 200, { ok: false });
+    if (route === '/api/hello' && typeof result?.message === 'string') {
       return sendJson(request, response, 200, { ok: true, project: productionProject });
     }
     return sendJson(request, response, 502, { error: 'unexpected_firebase_response' });

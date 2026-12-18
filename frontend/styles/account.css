@@ -1,0 +1,454 @@
+/* Relieve · shared public sign-in, registration and access help. */
+@font-face {
+  font-family: Manrope;
+  src: url("/fonts/manrope.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+.mci-account {
+  --mci-ink: #0d3269;
+  --mci-muted: #435d7b;
+  --mci-blue: #124ca4;
+  --mci-deep: #0c3b82;
+  --mci-line: #b4c9e3;
+  --mci-paper: #f5f9ff;
+  --mci-logo-size: clamp(7.5rem, 100svh - 36rem, 14rem);
+  color-scheme: light;
+  color: var(--mci-ink);
+  background-color: var(--mci-paper);
+  font:
+    500 1rem/1.45 Manrope,
+    "Segoe UI",
+    sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: max(1.9rem, env(safe-area-inset-top))
+    max(1.5rem, env(safe-area-inset-right))
+    max(1.9rem, env(safe-area-inset-bottom))
+    max(1.5rem, env(safe-area-inset-left));
+  gap: 1.75rem;
+  -webkit-font-smoothing: antialiased;
+}
+.mci-contours {
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  background: url("/images/relieve.svg") center / max(100%, 59rem) 100%
+    no-repeat;
+}
+.mci-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.mci-mark {
+  width: var(--mci-logo-size);
+  aspect-ratio: 1;
+  background-color: #144da8;
+  /* Original PNG has transparent margins. Its disc spans 786 of 1000 pixels. */
+  mask: url("/mci-logo-pagina.png") center / 127.22% auto no-repeat;
+}
+.mci-brand strong {
+  margin-top: 1.125rem;
+  font-size: clamp(1.7rem, 4.4svh, 2.5rem);
+  line-height: 1.06;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.mci-city {
+  margin-top: 0.5625rem;
+  font-size: 0.6875rem;
+  color: #345a8a;
+  font-weight: 740;
+  line-height: 1.2;
+  letter-spacing: 0.39em;
+  text-indent: 0.39em;
+  text-transform: uppercase;
+}
+.mci-account-body {
+  width: min(100%, 24.375rem);
+  min-width: 0;
+}
+.mci-compact {
+  --mci-logo-size: clamp(5rem, 100svh - 38.5rem, 10.5rem);
+  gap: 1.35rem;
+}
+.mci-compact .mci-brand :is(strong, .mci-city) {
+  display: none;
+}
+.mci-compact h1 {
+  font-size: 1.875rem;
+  font-weight: 780;
+  line-height: 1.14;
+  letter-spacing: -0.035em;
+  text-align: center;
+  margin-bottom: 1.4rem;
+  text-wrap: balance;
+}
+.mci-account ::selection {
+  color: #061f57;
+  background: #c7e1ff;
+}
+.mci-account :is(a, button):focus-visible {
+  outline: 3px solid var(--mci-blue);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.mci-account :is(a, button, input) {
+  scroll-margin-block: 1.5rem;
+  touch-action: manipulation;
+}
+.mci-account :is(button, input) {
+  font-family: inherit;
+}
+.mci-account :is(a, .mci-text-link) {
+  color: var(--mci-blue);
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 0.09em;
+}
+.mci-account :is(a, .mci-text-link):hover {
+  color: var(--mci-deep);
+  text-decoration: underline;
+}
+.mci-account button:disabled {
+  cursor: wait;
+}
+
+.mci-field {
+  margin-bottom: 1rem;
+}
+.mci-field label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.mci-field-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.6rem;
+  flex-wrap: wrap;
+}
+.mci-field-heading button {
+  font-size: 0.825rem;
+  min-height: 2.75rem;
+  margin-block: -0.65rem;
+}
+.mci-input {
+  display: flex;
+  align-items: center;
+  gap: 0.6875rem;
+  padding-inline: 1rem 0.2rem;
+  min-height: 3.0625rem;
+  margin-top: 0.4375rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--mci-line);
+  color: var(--mci-muted);
+  background: white;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.mci-input:focus-within {
+  color: var(--mci-blue);
+  border-color: var(--mci-blue);
+  box-shadow: 0 0 0 3px rgb(23 79 212 / 13%);
+}
+.mci-input:has([aria-invalid="true"]) {
+  border-color: #bd2843;
+}
+.mci-input input {
+  min-width: 0;
+  width: 100%;
+  flex: 1;
+  padding: 0.75rem 0.42rem 0.75rem 0;
+  background: transparent;
+  caret-color: var(--mci-blue);
+  color: var(--mci-ink);
+  border: 0;
+  outline: none;
+  line-height: 1.5;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.mci-input input::placeholder {
+  color: var(--mci-muted);
+  opacity: 1;
+  font-size: 0.875rem;
+}
+.mci-input input::-ms-reveal {
+  display: none;
+}
+.mci-input svg {
+  flex-shrink: 0;
+}
+.mci-eye {
+  width: 2.8rem;
+  min-height: 2.8rem;
+  display: grid;
+  place-items: center;
+  color: #576985;
+}
+.mci-eye:hover {
+  color: var(--mci-blue);
+}
+.mci-account .mci-eye:focus-visible {
+  outline-offset: -3px;
+}
+.mci-action {
+  display: flex;
+  gap: 0.68rem;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 3.1875rem;
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  font-size: 0.96rem;
+  font-weight: 700;
+  line-height: 1.45;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+.mci-primary {
+  margin-top: 1.3125rem;
+  background: var(--mci-blue);
+  color: #fff;
+}
+.mci-primary:enabled:hover,
+.mci-primary:enabled:active {
+  background: var(--mci-deep);
+}
+.mci-primary:disabled {
+  background: #4462ac;
+}
+.mci-google {
+  background-color: white;
+  color: #122e55;
+  border: 1px solid var(--mci-line);
+  font-weight: 650;
+}
+.mci-google:enabled:hover {
+  background: #f1f6ff;
+  border-color: #99afda;
+}
+.mci-or {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  color: var(--mci-muted);
+  font-size: 0.8125rem;
+  margin-block: 0.9375rem;
+}
+.mci-or::before,
+.mci-or::after {
+  content: "";
+  height: 1px;
+  background: var(--mci-line);
+  flex: 1;
+}
+.mci-switch {
+  color: var(--mci-muted);
+  font-size: 0.875rem;
+  text-align: center;
+  margin-top: 1.375rem;
+}
+.mci-switch a {
+  display: inline-block;
+  padding: 0.66rem 0.1rem;
+  margin-block: -0.66rem;
+}
+.mci-error,
+.mci-caps,
+.mci-note {
+  margin-top: 0.62rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.mci-error {
+  color: #b21d38;
+}
+.mci-caps {
+  color: #86520a;
+}
+.mci-note {
+  color: #10664d;
+}
+.mci-help .mci-text-link {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.9rem;
+  min-height: 44px;
+  margin: 0 auto 0.625rem;
+}
+.mci-help .mci-text-link svg {
+  transform: rotate(180deg);
+}
+.mci-help h1 {
+  outline: none;
+}
+.mci-help h2 {
+  font-weight: 700;
+  margin: 1.5rem 0 0.4rem;
+}
+.mci-help p {
+  font-size: 0.96rem;
+  line-height: 1.65;
+  color: var(--mci-muted);
+}
+.mci-help a {
+  text-decoration: underline;
+}
+.mci-loading {
+  animation: mci-rotate 1.1s linear infinite;
+}
+@keyframes mci-rotate {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mci-account *,
+  .mci-account *::before,
+  .mci-account *::after {
+    animation: none;
+    transition: none;
+    scroll-behavior: auto;
+  }
+}
+
+@media (max-width: 51rem) {
+  .mci-account:not(.mci-compact) {
+    --mci-logo-size: min(42vw, clamp(7.5rem, 100svh - 35.625rem, 13.5rem));
+  }
+  .mci-account-body {
+    max-width: 22.5rem;
+  }
+}
+@media (max-width: 36rem) {
+  /* Keep the illustration at opposite corners, clear of the central logo. */
+  .mci-contours {
+    background: none;
+  }
+  .mci-contours::before,
+  .mci-contours::after {
+    content: "";
+    position: absolute;
+    width: 134%;
+    height: min(52%, 29rem);
+    left: -17%;
+    background: url("/images/relieve.svg") center / 100% 100% no-repeat;
+  }
+  .mci-contours::before {
+    top: 0;
+    clip-path: polygon(0 0, 49% 0, 34% 66%, 0 82%);
+  }
+  .mci-contours::after {
+    bottom: 0;
+    clip-path: polygon(100% 100%, 54% 100%, 69% 53%, 100% 30%);
+  }
+  .mci-compact .mci-contours {
+    opacity: 0.52;
+  }
+}
+@media (max-height: 46.25rem) {
+  .mci-account {
+    padding-top: max(1rem, env(safe-area-inset-top));
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    gap: 1.25rem;
+  }
+  .mci-account:not(.mci-compact) {
+    --mci-logo-size: min(40vw, clamp(6rem, 100svh - 32rem, 10.75rem));
+  }
+  .mci-brand strong {
+    font-size: 1.75rem;
+    margin-top: 0.875rem;
+  }
+  .mci-or {
+    margin-block: 0.75rem;
+  }
+  .mci-action {
+    min-height: 3rem;
+  }
+  .mci-field {
+    margin-bottom: 0.8125rem;
+  }
+  .mci-primary,
+  .mci-switch {
+    margin-top: 1.125rem;
+  }
+}
+@media (max-width: 24rem) {
+  .mci-account {
+    padding-inline: 1.125rem;
+  }
+  .mci-field-heading button {
+    font-size: 0.75rem;
+  }
+}
+@media (max-height: 35rem) {
+  .mci-account {
+    gap: 1rem;
+  }
+  .mci-account:not(.mci-compact) {
+    --mci-logo-size: 4.5rem;
+  }
+  .mci-brand strong {
+    margin-top: 0.6rem;
+    font-size: 1.4rem;
+  }
+  .mci-field {
+    margin-bottom: 0.625rem;
+  }
+  .mci-input {
+    margin-top: 0.25rem;
+  }
+  .mci-primary,
+  .mci-switch {
+    margin-top: 0.8rem;
+  }
+  .mci-or {
+    margin-block: 0.45rem;
+  }
+}
+@media (min-width: 38rem) and (max-height: 35rem) {
+  .mci-account {
+    display: grid;
+    grid-template-columns: minmax(11rem, 21rem) minmax(18rem, 24.375rem);
+    padding-inline: max(1.4rem, env(safe-area-inset-left))
+      max(1.4rem, env(safe-area-inset-right));
+  }
+  .mci-account:not(.mci-compact) {
+    --mci-logo-size: clamp(6rem, 23vw, 12rem);
+  }
+  .mci-account-body {
+    max-width: none;
+  }
+  .mci-contours {
+    opacity: 0.4;
+  }
+}
+@media (forced-colors: active) {
+  .mci-mark {
+    background-color: CanvasText;
+    forced-color-adjust: none;
+  }
+  .mci-input:focus-within,
+  .mci-action {
+    outline: 2px solid ButtonText;
+  }
+}

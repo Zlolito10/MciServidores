@@ -21,7 +21,10 @@ try{
 // Keep the recovered static resources. Current chunks replace the published JS;
 // the immutable Hosting snapshot is retained separately in recovered/hosting.
 await copyPublicAssets(path.join(root,'recovered/hosting'),staging,{omitSourceMaps:production,omitPublishedModules:true});
-const cssBytes=await readFile(path.join(root,'frontend/styles/app.css'));
+// The sign-in and registration routes share a stylesheet and the shell's hashed URL.
+const cssBytes = Buffer.concat(await Promise.all(['app.css', 'account.css'].map(
+  file => readFile(path.join(root, 'frontend/styles', file))
+)));
 const cssRelative='assets/app-'+createHash('sha256').update(cssBytes).digest('hex').slice(0,12)+'.css';
 await mkdir(path.join(staging,'assets'),{recursive:true});
 await writeFile(path.join(staging,cssRelative),cssBytes);

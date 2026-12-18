@@ -29,11 +29,30 @@ test('Firebase review serves the login shell and blocks writes and unlisted path
   assert.match(csp, /worker-src 'none'/);
   assert.match(csp, /sandbox allow-scripts allow-same-origin$/);
 
-  for (const pathname of ['/api/hello?target=anything', '/api/%6d%65', '/api/events', '/comments/example']) {
+  for (const pathname of [
+    '/api/hello?target=anything', '/api/%6d%65', '/api/events', '/comments/example',
+    '/api/me?t=invalid', '/api/me?t=1780000000000&other=1', '/api/me?__t=12345678&__t=87654321',
+  ]) {
     assert.equal((await localFetch(origin + pathname)).status, 404);
   }
   assert.equal((await localFetch(origin + '/api/hello', { method: 'POST', body: 'blocked' })).status, 405);
   assert.equal(upstream.mock.callCount(), 0);
+});
+
+test('Firebase review accepts both AuthProvider timestamps and strips them before the anonymous request', async t => {
+  const origin = await fixture(t, { firebaseReview: true });
+  const localFetch = fetch;
+  const upstream = t.mock.method(globalThis, 'fetch', async () => Response.json({ ok: false }));
+  const now = Date.now();
+  for (const query of ['t=' + now, '__t=' + now.toString(36)]) {
+    const response = await localFetch(origin + '/api/me?' + query);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { ok: false });
+  }
+  assert.equal(upstream.mock.callCount(), 2);
+  for (const call of upstream.mock.calls) {
+    assert.equal(call.arguments[0].href, 'https://mcimachala-servidor.web.app/api/me');
+  }
 });
 
 test('Firebase review verifies real-service probes without forwarding identity', async t => {

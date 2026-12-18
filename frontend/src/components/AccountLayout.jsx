@@ -57,6 +57,10 @@ export function PasswordField({
   helpRef,
   inputRef,
   newAccount = false,
+  id = "mci-password",
+  label = "Contraseña",
+  visibilityLabel = label.toLowerCase(),
+  name = "password",
   ...props
 }) {
   const [visible, setVisible] = React.useState(false);
@@ -65,7 +69,7 @@ export function PasswordField({
   return (
     <div className="mci-field">
       <div className="mci-field-heading">
-        <label htmlFor="mci-password">Contraseña</label>
+        <label htmlFor={id}>{label}</label>
         {onHelp && (
           <button
             ref={helpRef}
@@ -82,8 +86,8 @@ export function PasswordField({
         <LockIcon size={19} aria-hidden="true" />
         <input
           ref={inputRef}
-          id="mci-password"
-          name="password"
+          id={id}
+          name={name}
           type={visible ? "text" : "password"}
           autoComplete={newAccount ? "new-password" : "current-password"}
           placeholder={newAccount ? "Mínimo 6 caracteres" : "••••••••"}
@@ -100,8 +104,8 @@ export function PasswordField({
         <button
           type="button"
           className="mci-eye"
-          aria-controls="mci-password"
-          aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
+          aria-controls={id}
+          aria-label={(visible ? "Ocultar " : "Mostrar ") + visibilityLabel}
           disabled={props.readOnly}
           onClick={() => setVisible(!visible)}
         >
@@ -121,9 +125,14 @@ export function PasswordField({
   );
 }
 
-export function SubmitButton({ busy, pending, children }) {
+export function SubmitButton({ busy, pending, children, onClick }) {
   return (
-    <button className="mci-action mci-primary" type="submit" disabled={busy}>
+    <button
+      className="mci-action mci-primary"
+      type="submit"
+      disabled={busy}
+      onClick={onClick}
+    >
       {pending || children}
       {pending && (
         <LoaderCircleIcon

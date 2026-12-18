@@ -6,10 +6,8 @@ import {
   c as useLocation,
   L as Link,
 } from "../vendor/vendor-react-BwINE3B3.js";
-import {
-  L as LoaderCircleIcon,
-  A as ArrowRightIcon,
-} from "../vendor/vendor-ui-CnvYSvQL.js";
+import { L as LoaderCircleIcon } from "../vendor/vendor-ui-CnvYSvQL.js";
+import { AccessHelp } from "../components/AccessHelp.jsx";
 import {
   AccountLayout,
   UsernameField,
@@ -46,62 +44,6 @@ function GoogleLogo() {
         fill="#EA4335"
       />
     </svg>
-  );
-}
-
-function AccessHelp({ onBack }) {
-  const heading = React.useRef(null);
-  React.useEffect(() => {
-    heading.current?.focus();
-  }, []);
-  return (
-    <section className="mci-help" aria-labelledby="access-title">
-      <button className="mci-text-link" type="button" onClick={onBack}>
-        <ArrowRightIcon size={18} aria-hidden="true" /> Volver al inicio de
-        sesión
-      </button>
-      <h1 id="access-title" ref={heading} tabIndex={-1}>
-        Recupera tu acceso
-      </h1>
-      <h2>Si tienes una sesión abierta</h2>
-      <p>
-        En ese dispositivo, abre <strong>Configuración</strong>, entra en{" "}
-        <strong>Seguridad</strong> y elige <strong>Cambiar contraseña</strong>.
-      </p>
-      <h2>Si ingresas con tu usuario</h2>
-      <p>
-        Pide ayuda al administrador principal de MCI Machala. Puedes contactar a
-        la iglesia por mensaje privado en{" "}
-        <a
-          href="https://www.facebook.com/MCIMachala/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Facebook
-        </a>{" "}
-        o{" "}
-        <a
-          href="https://www.instagram.com/mcimachala/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Instagram
-        </a>
-        . Nunca compartas tu contraseña ni códigos de verificación.
-      </p>
-      <h2>Si ingresas con Google</h2>
-      <p>
-        Sigue los pasos de Google para{" "}
-        <a
-          href="https://support.google.com/accounts/answer/7682439?hl=es"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          recuperar tu cuenta
-        </a>
-        .
-      </p>
-    </section>
   );
 }
 
@@ -314,13 +256,19 @@ const LoginPage = () => {
   return (
     <AccountLayout compact={helpOpen}>
       {helpOpen ? (
-        <div
-          onKeyDown={(event) => {
-            if (event.key === "Escape") closeHelp();
+        <AccessHelp
+          initialUsername={username}
+          onBack={closeHelp}
+          onSuccess={(name) => {
+            setUsername(name);
+            setPassword("");
+            setInfoMessage(
+              "Contraseña actualizada. Inicia sesión con tu nueva contraseña.",
+            );
+            returnFocus.current = passwordRef;
+            setHelpOpen(false);
           }}
-        >
-          <AccessHelp onBack={closeHelp} />
-        </div>
+        />
       ) : (
         <>
           <h1 className="sr-only" id="mci-login-title">
@@ -386,6 +334,8 @@ const LoginPage = () => {
                 setHelpOpen(true);
                 setPassword("");
                 setError("");
+                setUsernameError("");
+                setInfoMessage("");
               }}
               onChange={(event) => {
                 setPassword(event.target.value);
